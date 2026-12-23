@@ -171,10 +171,13 @@
 
   function signIn() {
     var p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
-    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    return (mobile ? auth.signInWithRedirect(p) : auth.signInWithPopup(p).catch(function (e) {
-      if (e && /popup/i.test(e.code || "")) return auth.signInWithRedirect(p); throw e;
-    }));
+    /* Pop-up di semua peranti: redirect gagal di pelayar yang menyekat simpanan pihak ketiga
+       (GitHub Pages dan firebaseapp.com ialah domain berbeza). Redirect hanya jika pop-up disekat. */
+    return auth.signInWithPopup(p).then(function () { location.reload(); }, function (e) {
+      if (e && e.code === "auth/popup-blocked") return auth.signInWithRedirect(p);
+      if (e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request")) { loginScreen("Log masuk dibatalkan. Cuba lagi."); return; }
+      throw e;
+    });
   }
   function loginScreen(msg) {
     var el = screen('<p>Log masuk dengan akaun Google yang telah didaftarkan oleh admin.</p>' + (msg ? '<p style="color:#ffd000">' + esc(msg) + "</p>" : "") + '<button class="pri" id="sfbgo">Log masuk dengan Google</button>');
