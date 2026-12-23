@@ -1,0 +1,55 @@
+rules_version = '2';
+// SCORE SSD: peraturan keselamatan Firestore.
+// Tukar OWNER_EMAIL di bawah kepada e-mel Google pemilik (huruf kecil), sama seperti dalam firebase-config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function OWNER_EMAIL() { return 'emel.pemilik@gmail.com'; }
+
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function acc() { return get(/databases/$(database)/documents/akses/peranan).data; }
+    function hasAcc() { return exists(/databases/$(database)/documents/akses/peranan); }
+    function isOwner() { return signedIn() && myEmail() == OWNER_EMAIL(); }
+    function isAdmin() { return isOwner() || (signedIn() && hasAcc() && myEmail() in acc().admins); }
+    function isAllowed() {
+      return isAdmin() || (signedIn() && hasAcc() && (
+        myEmail() in acc().pengguna ||
+        (acc().domain is string && acc().domain != '' && myEmail().split('@')[1] == acc().domain)
+      ));
+    }
+
+    // Senarai akses: dibaca oleh pengguna yang dibenarkan; diubah oleh admin.
+    // Hanya pemilik boleh mengubah senarai admin.
+    match /akses/peranan {
+      allow read: if isAllowed();
+      allow write: if isOwner() ||
+        (isAdmin() && hasAcc() && request.resource.data.admins == acc().admins);
+    }
+
+    // Profil pengguna (nama dan e-mel) untuk carian dan paparan nama.
+    match /pengguna/{uid} {
+      allow read: if isAllowed();
+      allow write: if isAllowed() && request.auth.uid == uid;
+    }
+
+    // Tetapan aplikasi, fail induk petugas, ringkasan bulanan: semua baca, admin tulis.
+    match /config/{id}    { allow read: if isAllowed(); allow write: if isAdmin(); }
+    match /master/{id}    { allow read: if isAllowed(); allow write: if isAdmin(); }
+    match /ringkasan/{id} { allow read: if isAllowed(); allow write: if isAdmin(); }
+
+    // Laporan Spotcheck: semua pengguna yang dibenarkan boleh baca dan hantar.
+    match /reports/{id}   { allow read, write: if isAllowed(); }
+
+    // Rekod aktiviti: setiap pengguna hanya rekod sendiri; admin semua.
+    match /entries/{uid} {
+      allow read, write: if isAdmin() || (isAllowed() && request.auth.uid == uid);
+      match /{sub=**} {
+        allow read, write: if isAdmin() || (isAllowed() && request.auth.uid == uid);
+      }
+    }
+
+    // Selain di atas: ditolak.
+    match /{other=**} { allow read, write: if false; }
+  }
+}
