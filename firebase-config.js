@@ -1,12 +1,12 @@
 /* ==== TETAPAN FIREBASE: isi bahagian ini sahaja ====
    Salin dari Firebase console > Project settings > General > Your apps > Web app > SDK setup (Config). */
 window.SCORE_FIREBASE = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_PROJECT_ID.appspot.com",
-  messagingSenderId: "ISI_SENDER_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyC_8MwsZThV0aFL_N_mxwcnl-gKcFMajXQ",
+  authDomain: "score-ssd.firebaseapp.com",
+  projectId: "score-ssd",
+  storageBucket: "score-ssd.firebasestorage.app",
+  messagingSenderId: "358851421683",
+  appId: "1:358851421683:web:a25376fe360e8ada6ede86"
 };
 /* E-mel Google pemilik (owner). Mesti sama dengan OWNER_EMAIL dalam firestore.rules. Huruf kecil. */
 window.SCORE_OWNER = "emel.pemilik@gmail.com";
